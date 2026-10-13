@@ -1,0 +1,93 @@
+# Using It From Your Server
+
+Plain NWScript, the game's own scripting language, can build the windows and read what a client can draw. It can't send the policy lines that turn on cards, model views, the held image and the window render keys. For those you need a server extension: a plugin for the server that can send messages the stock scripts can't. Anvil and NWNX are two of them.
+
+## What NWScript Alone Can Do
+
+- Build the window with the stock NUI functions (`NuiCreate`, `NuiSetBind` and the rest).
+- Give an element an `id` with `NuiId`. A card finds its element by this id.
+- Name images `@item:<hex>`, `@look:<hex>` and `@model:<key>` in a `NuiImage` or `NuiDrawListImage`. The hex of an `@item:` image is the item's `ObjectToString`, a function that turns an object into text. The client must already know the item, so create it before you open the window.
+- Read what a client can draw with `GetPlayerDeviceProperty`. A device property is a value the client reports about itself at login.
+
+## Checking The Client
+
+At login a CX client sends `cx_enabled`, `cx_version` and one `cx_cap_<name>` property for each thing it can draw. Each `cx_cap_<name>` is a capability, a number that says which version of a feature the client can draw. Read them as device properties, in lowercase:
+
+```c
+// Build the CX version of the window only for a client that draws cards.
+if (GetPlayerDeviceProperty(oPC, "cx_enabled") == 1
+    && GetPlayerDeviceProperty(oPC, "cx_cap_card") >= 6)
+{
+    // ids on the elements, and send the card lines
+}
+else
+{
+    // the vanilla window
+}
+```
+
+A capability that is absent or `0` isn't drawn, so that client gets the stock window. Compare with `>=`, because a value only goes up as a feature grows. A player can switch a feature off mid-session, so read the property again when it matters.
+
+| Property | Value | Draws |
+|---|---|---|
+| `cx_cap_itemicon` | 1 | `@item:<hex>` images |
+| `cx_cap_lookicon` | 1 | `@look:<hex>` images |
+| `cx_cap_card` | 6 | cards and `cardstyle` |
+| `cx_cap_nuirender` | 1 | the `nui.<id>.*` render keys |
+| `cx_cap_modelview` | 7 | `@model:<key>` images |
+| `cx_cap_heldimage` | 3 | `held.image` |
+| `cx_cap_heldpick` | 2 | `held.pick.*` and `held.confirm` |
+
+`cx_cap_nuirender` is only sent while Alloy, the CX renderer, is drawing NUI.
+
+## The Send Helper
+
+The other pages show policy lines as plain text. To send them, use a helper like this one. It is written for Anvil:
+
+```csharp
+using System.Text;
+using Anvil.API;
+using NWN.Native.API;
+
+public static class CxPolicy
+{
+    private const byte Major = 0x36;
+    private const byte PolicySet = 0x47;
+
+    /// Sends key=value lines to one player. Only call it for a client with cx_enabled = 1.
+    public static unsafe bool Send(NwPlayer player, params string[] lines)
+    {
+        var payload = Encoding.UTF8.GetBytes(string.Join('\n', lines));
+        var frame = new byte[3 + payload.Length];
+        payload.CopyTo(frame, 3);
+
+        var message = NWNXLib.AppManager().m_pServerExoApp?.m_pcExoAppInternal?.m_pMessage;
+        if (message == null)
+            return false;
+
+        fixed (byte* p = frame)
+            message.SendServerToPlayerMessage(player.PlayerId, Major, PolicySet, p, (uint)frame.Length);
+        return true;
+    }
+}
+```
+
+An NWNX server does the same with a plugin that calls the engine's `CNWSMessage::SendServerToPlayerMessage`: major `0x36`, minor `0x47`, and the lines from byte 3 on. The major and minor numbers are the two message codes that tell the client what kind of message it is.
+
+- Send at most 512 lines per message. The client refuses a bigger one whole.
+- Send as many messages as you like. Their lines add up.
+- The client drops every line at the next login, so send them again each time.
+- Send card and model lines when the window opens, never on hover.
+
+## Hearing Back From The Client
+
+A component action is something the player does on an element, like a click. Route it to your server with `<action>.route=server`, and it comes back as a `UiEvent` message: major `0x36`, minor `0x48`, and ASCII (plain letters and digits) in the form `action;arg;arg...`. Reading it needs an extension too.
+
+- Every object id in it is the client's id, which is the server's id with `0x80000000` set. Clear that bit before you turn it into an object.
+- Check the object is the player's and the action is allowed before you act on it, as with any player input.
+
+## Try It Before You Build It
+
+The live harness feeds policy lines to a real client from a file, with no server and no extension. Design your cards and dolls there first. See [the live harness](https://github.com/nwncxee/cx/blob/main/docs/live-harness.md), under "Showcases". Every NUI window and policy line on this wiki comes from one of its showcases or test windows.
+
+The format of each line, and every limit, is in the [UI policy contract](https://github.com/nwncxee/cx/blob/main/docs/ui-policy-contract.md).

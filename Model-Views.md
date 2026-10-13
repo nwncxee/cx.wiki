@@ -69,7 +69,57 @@ model.hound.lightambient=0.7,0.55,0.5
 model.hound.bg=0.10,0.04,0.03,1
 ```
 
-`lightdir` is the direction the light comes from. X runs to the right, Y is up, and Z points toward the viewer. Colours go up to 4, so a light can be brighter than white. A server light needs Alloy, the CX renderer. With Alloy off, the doll gets the game's own light.
+`lightdir` is the direction the light comes from. X runs to the right, Y is up, and Z points toward the viewer, so a negative Z puts the light behind the doll. Colours go up to 4, so a light can be brighter than white. `lightcolor` and `lightambient` also take a hex colour, `#RRGGBB`, but a hex channel stops at white. Use numbers for a brighter light, as the recipes below do. A server light needs Alloy, the CX renderer. With Alloy off, the doll gets the game's own light.
+
+Every light value, `lightdir` included, belongs to the server, and it can change while the window is open. Send the key again and the doll updates.
+
+Every picture below is the same player with the same framing. Only the light lines change. The engine's own light is the baseline:
+
+![The player under the engine's character-screen light](https://raw.githubusercontent.com/wiki/nwncxee/cx/images/light-engine.webp)
+
+### Warm Key
+
+A strong amber light from the front and right, brighter than white, over a dim blue fill. Skin goes amber and the armour picks up gold highlights:
+
+```
+model.recipe.light=server
+model.recipe.lightcolor=3.4,1.9,0.7
+model.recipe.lightdir=0.7,0.3,0.6
+model.recipe.lightambient=0.02,0.03,0.08
+model.recipe.bg=#14161C
+```
+
+![A doll lit by a warm key light from the front](https://raw.githubusercontent.com/wiki/nwncxee/cx/images/light-warm.webp)
+
+### Cold Rim
+
+The light sits behind the doll and to its left, so the front stays dark and only the edges that face the light glow blue. Keep `lightambient` near black, or the rim washes out:
+
+```
+model.recipe.light=server
+model.recipe.lightcolor=1.0,2.0,3.6
+model.recipe.lightdir=-0.5,0.3,-0.8
+model.recipe.lightambient=0.01,0.012,0.02
+model.recipe.bg=#0B0D12
+```
+
+![A doll lit by a cold light from behind, with a blue rim](https://raw.githubusercontent.com/wiki/nwncxee/cx/images/light-cold.webp)
+
+### Torchlit
+
+An orange light brighter than white, low and to the side, over almost no ambient light. Blues and greys in the armour turn green and brown, the way they do under a real torch:
+
+```
+model.recipe.light=server
+model.recipe.lightcolor=2.4,1.2,0.4
+model.recipe.lightdir=-0.7,0.1,0.6
+model.recipe.lightambient=0.08,0.04,0.02
+model.recipe.bg=#0C0806
+```
+
+![A doll lit by a low orange torch light from the side](https://raw.githubusercontent.com/wiki/nwncxee/cx/images/light-torch.webp)
+
+The full policy files are the `light-warm`, `light-cold` and `light-torch` showcases in `tools/live/showcase/`.
 
 ## Turning And Zooming
 
@@ -97,7 +147,7 @@ model.small.fitzone=0.75,1
 
 ## Previewing Gear
 
-`wear` puts items on the doll that the target isn't wearing, such as armour, a helmet, a cloak, and weapons and shields in the hands. List as many as you like:
+`wear` puts items on the doll that the target isn't wearing, such as armour, a helmet, a cloak, and weapons and shields in the hands. List up to 8. The rest are left out, and `/policy` lists them:
 
 ```
 model.me.wear=@look:0010000000050005000500050005000500050005000500050005000500050005000500050005000500000a141e28323c @look:001100000003000000000000000000000000000000000000000000000000000000000000000000000000010203040506 @look:00500000000c000000000000000000000000000000000000000000000000000000000000000000000000c86496325a1e @look:003900000001000000000000000000000000000000000000000000000000000000000000000000000000010101010101
@@ -105,7 +155,7 @@ model.me.wear=@look:001000000005000500050005000500050005000500050005000500050005
 
 ![A doll previewing armour, a helmet, a cloak and a weapon, beside the same doll with the preview released](https://raw.githubusercontent.com/wiki/nwncxee/cx/images/doll-wear.webp)
 
-Each item is an `@look:` string your server already builds for `@look:` icons, or an item's id. Send `model.me.wear=` to put the target's own gear back. The real items are never touched, because the doll wears copies.
+Each item is an `@look:` string your server already builds for `@look:` icons, or an item's id. An item id the client does not know yet is looked up every half second. After 10 s it is listed by `/policy` and no longer looked for, until the line is sent again. Send `model.me.wear=` to put the target's own gear back. The real items are never touched, because the doll wears copies.
 
 ## Visual Effects
 
@@ -119,8 +169,23 @@ model.me.bg=0.04,0.035,0.03,1
 ![A doll wearing a fire ring](https://raw.githubusercontent.com/wiki/nwncxee/cx/images/doll-vfx.webp)
 
 - `row:part` puts an effect on a body part. `vfxmute=1` silences their sounds.
-- Send the line again when the character's effects change.
+- A list does not follow its target. Send the line again when the character's effects change, or use `all` below.
 - With Alloy on, a fire ring on a transparent `bg` shows only the flames. With Alloy off, give a doll with effects an opaque `bg`.
+
+### Effects Without Resending
+
+Set `vfx` to `all` and the doll copies what its target shows, and keeps copying it:
+
+```
+model.me.target=player
+model.me.vfx=all
+```
+
+A buff put on the character while the window is open appears on the doll within a frame. When the buff ends, the doll drops it.
+
+Only effects that last are copied. The client must be showing them, and they must not come from a beam off another creature, since a beam has no end on the doll. A one-shot burst is not copied, because it would replay on every hit. An effect added to the target is added to the doll. Any other change, such as an effect ending, puts the doll's effects on again, so the ones still running start over. `vfxmute=1` applies as it does to a list.
+
+`all` needs a creature target (`player` or an object id). It does not work with `app:`. Check that the client advertises `cx_cap_modelview` 9 before you send it.
 
 ## In A Card Or The Held Image
 
@@ -136,7 +201,7 @@ model.held.yaw=90
 
 ![Four dolls at once: two windows, a card and the held image](https://raw.githubusercontent.com/wiki/nwncxee/cx/images/doll-card-held.webp)
 
-The view takes its settings from the same `model.<key>.` lines. It has no `standin`, `drag` or `zoom`, because a card or the held image never takes the pointer.
+The view takes its settings from the same `model.<key>.` lines. It has no `standin`, `drag` or `zoom`, because a card or the held image never takes the pointer. Its doll is taken down 1.5 s after the last frame that drew it, so a card that is off screen frees its doll.
 
 ## Example: A Character Creation Screen
 
@@ -231,22 +296,35 @@ void main()
 
 Each one is a policy line, `model.<key>.<setting>=<value>`. An empty value puts the default back. Numbers use a point, never a comma.
 
+`bg`, `lightcolor` and `lightambient` take a hex colour as well as numbers:
+
+```
+model.hero.bg=#10203080
+model.hero.lightcolor=#FFB070
+model.hero.lightambient=#202838
+```
+
+- `#102030` alone is opaque, and `#10203080` is about half opacity.
+- Exactly six or eight hex digits follow the `#`. `#FFF`, `0xFFFFFF` and `#GGGGGG` are not colours. A malformed `bg` is clear, and a malformed light colour is the default.
+- A light colour's alpha is ignored. Each channel is 0-1 as written, and the number form goes up to 4.
+- A client below `cx_cap_modelview` 8 reads a hex colour as a bad number, so the default applies.
+
 | Setting | What it does | Default |
 |---|---|---|
 | `target` | Who or what the doll shows: `player`, a creature's `ObjectToString`, `app:<row>` (an `appearance.2da` row), `model:<resref>` (any model by name) or `item:<look>` (an `@look:` string or an item's id) | nobody: the image shows `standin` |
 | `size` | The view's pixel size, `<w>x<h>`, 1-1024 each. Read when the image loads | the stand-in's size, else `256x256` |
 | `standin` | The picture shown until the doll is ready, a TGA texture such as a portrait | nothing: transparent |
 | `standinrect` | `x,y,w,h`: show only this part of the stand-in, in its own pixels from the top left | the whole stand-in |
-| `bg` | The background colour, `r,g,b,a`, each 0-1 | `0,0,0,0`, transparent |
-| `yaw` | Degrees round the model. `0` sees its right side, `90` its back, `180` its left, `270` its front | `0` |
+| `bg` | The background colour: `r,g,b,a`, each 0-1 (a missing one is 0), or `#RRGGBB` or `#RRGGBBAA`. A malformed value is clear | `0,0,0,0`, transparent |
+| `yaw` | Degrees round the model. `0` sees its right side, `90` its back, `180` its left, `270` its front. Past a full turn it wraps | `0` |
 | `pitch` | Degrees the camera tips down, -89 to 89. Negative looks up | `0` |
 | `angle` | The camera's view angle in degrees, 1-170 | `30` |
 | `dist` | Camera distance in metres, 0-1000. The starting distance when `zoom` is set | fitted to the model |
 | `height` | Camera height above the feet in metres, -1000 to 1000 | fitted to the model |
-| `fit` | How much room the framing leaves round the model. `1.5` stands further back than `1`. `0` turns framing off, so an unset `dist` and `height` are `4` and `0.9` | `1` |
-| `fitzone` | `lo,hi`: frame only this slice of a creature's height, 0 the floor and 1 the top. `0.75,1` is head and shoulders | the whole model |
+| `fit` | How much room the framing leaves round the model, 0.1-10 when positive. `1.5` stands further back than `1`. `0` turns framing off, so an unset `dist` and `height` are `4` and `0.9` | `1` |
+| `fitzone` | `lo,hi`: frame only this slice of a creature's height, 0 the floor and 1 the top. `0.75,1` is head and shoulders. `lo` must be below `hi` | the whole model |
 | `rot` | `x,y,z` degrees: turns the model itself, apart from the camera's `yaw` and `pitch` | none |
-| `clip` | `near,far`: the camera's clip distances in metres | `0.1,2000` |
+| `clip` | `near,far`: the camera's clip distances in metres. Each end is clamped: `near` 0.001 or more, `far` 100000 or less. `near` must be below `far`, or the default stands and `/policy` lists it | `0.1,2000` |
 | `drag` | Degrees the doll turns per pixel of left drag, up to `10`. `0` is off | `0` |
 | `dragrange` | `min,max` degrees either side of `yaw` the turn stops at, -360 to 360 | turns freely |
 | `zoom` | `min,max` metres the scroll wheel moves the camera between, 0.01-1000 | no zoom |
@@ -254,13 +332,13 @@ Each one is a policy line, `model.<key>.<setting>=<value>`. An empty value puts 
 | `anim` | An animation name the model has, such as `creadyr` or `ctaunt`. `0` keeps the doll still. Anything else is the creature's own idle | `1`, the idle |
 | `animspeed` | How fast a named animation plays, 0.05-8 times its own speed | `1` |
 | `animloop` | `0` plays a named animation once | `1`, loops |
-| `wear` | Items to preview, split on spaces, commas or semicolons: `@look:` strings or item ids | nothing |
-| `vfx` | `row[:part],...`: up to 16 `visualeffects.2da` rows, each on a body part 0-255 | none |
+| `wear` | Items to preview, up to 8, split on spaces, commas or semicolons: `@look:` strings or item ids. See [Previewing Gear](#previewing-gear) | nothing |
+| `vfx` | `row[:part],...`: up to 16 `visualeffects.2da` rows, each on a body part 0-255, or `all` to copy the target's effects. See [Visual Effects](#visual-effects) | none |
 | `vfxmute` | `1` silences the effects' sounds | `0` |
-| `light` | `engine` for the character-screen light, `server` for your own | `engine` |
-| `lightcolor` | `r,g,b` of your light, each 0-4 | `1,1,1` |
-| `lightdir` | `x,y,z` the light comes from: x right, y up, z toward the viewer | `0.35,0.5,0.8` |
-| `lightambient` | `r,g,b` added to every surface, each 0-4 | `0.25,0.25,0.25` |
+| `light` | `engine` for the character-screen light, `server` for your own. Anything else is `engine`, and `/policy` lists it | `engine` |
+| `lightcolor` | `r,g,b` of your light, each 0-4, or `#RRGGBB` or `#RRGGBBAA` | `1,1,1` |
+| `lightdir` | `x,y,z` the light comes from: x right, y up, z toward the viewer. Made unit length | `0.35,0.5,0.8` |
+| `lightambient` | `r,g,b` added to every surface, each 0-4, or a hex colour as in `lightcolor` | `0.25,0.25,0.25` |
 
 ## Limits
 

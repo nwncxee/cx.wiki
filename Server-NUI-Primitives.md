@@ -53,7 +53,7 @@ nui.chr.background=0
 
 `background=0` hides the stock title bar, frame and fill, so only your widgets and your own drawing (a draw list) show. The themed windows on [Rich Tooltips](Rich-Tooltips#themes) use this to bring their own frames. These keys need Alloy, the CX renderer (the part of CX that draws the game's graphics). The client says it can use them with `cx_cap_nuirender`.
 
-Stock NUI can hide these too. The window's `transparent` flag hides its fill, and `border=false` hides its frame, on every client. Use those when the window should be frameless for every player. Use `background` to fade the stock frame partway, or to drop it only for players on CX. A stock transparent window has nothing left for `background` to hide.
+Stock NUI hides part of this on every client. `transparent` hides the fill and `border=false` hides the frame around the body. The title bar stays while the window has a title, a close button or a collapse button. A window with none of them has no title bar, and the player can't move it. `background=0` hides the title bar and keeps the window movable. The hidden bar still takes drags and clicks where it was, so draw your own title over that strip, and put any close button where the hidden one sits.
 
 | Line | What it does |
 |---|---|

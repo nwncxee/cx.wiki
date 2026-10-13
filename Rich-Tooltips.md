@@ -38,7 +38,7 @@ A card is built from blocks, drawn top to bottom:
 | `section` | blocks on a tinted band |
 | `footer` | a band at the foot with `left` and `right` text |
 
-A `text` block takes `size`, `color`, `dim`, `italic` and `pulse`. Its text can also carry markup, which is a few tags written inside the text: `<c=#RRGGBB>` for colour (RRGGBB is a six-digit hex colour), `<s=1.3>` for size, `<i>` for italic, `<icon=NAME>` for an inline icon and `<br>` for a line break. `{item.name}` and `{item.stack}` fill in what the client knows about the card's item.
+A `text` block takes `size`, `color`, `dim`, `italic` and `pulse`. Its text can also carry markup, which is a few tags written inside the text: `<c=#RRGGBB>` or `<c=#RRGGBBAA>` for colour (six or eight hex digits), `<s=1.3>` for size, `<i>` for italic, `<icon=NAME>` for an inline icon and `<br>` for a line break. `{item.name}` and `{item.stack}` fill in what the client knows about the card's item.
 
 ### Images
 

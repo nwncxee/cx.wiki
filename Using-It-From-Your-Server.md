@@ -34,7 +34,7 @@ A capability that is absent or `0` isn't drawn, so that client gets the stock wi
 | `cx_cap_lookicon` | 1 | `@look:<hex>` images |
 | `cx_cap_card` | 6 | cards and `cardstyle` |
 | `cx_cap_nuirender` | 1 | the `nui.<id>.*` render keys |
-| `cx_cap_modelview` | 7 | `@model:<key>` images |
+| `cx_cap_modelview` | 9 | `@model:<key>` images, and `vfx=all` from 9 |
 | `cx_cap_heldimage` | 3 | `held.image` |
 | `cx_cap_heldpick` | 2 | `held.pick.*` and `held.confirm` |
 
@@ -76,6 +76,7 @@ An NWNX server does the same with a plugin that calls the engine's `CNWSMessage:
 
 - Send at most 512 lines per message. The client refuses a bigger one whole.
 - Send as many messages as you like. Their lines add up.
+- The client holds at most 4096 properties, and refuses a new key past that.
 - The client drops every line at the next login, so send them again each time.
 - Send card and model lines when the window opens, never on hover.
 
@@ -85,6 +86,10 @@ A component action is something the player does on an element, like a click. Rou
 
 - Every object id in it is the client's id, which is the server's id with `0x80000000` set. Clear that bit before you turn it into an object.
 - Check the object is the player's and the action is allowed before you act on it, as with any player input.
+
+## When A Line Is Refused
+
+CX does not tell the server when it turns a policy line down, but the player can see it. With chat commands on (`general.commands`), the player types `/policy` in chat. The last block, `refused:`, lists each key with the value you sent and the reason: a card with a colour that does not parse, a `model.<key>.zoom` that was not two numbers, a knob your server may not hold. Fix the line and send it again. The row goes away when the key takes a good value. The list holds 64 rows, and says how many older ones it dropped. Settings are read when a window uses them, so a bad model setting shows up after the image loads, not when the line arrives.
 
 ## Try It Before You Build It
 

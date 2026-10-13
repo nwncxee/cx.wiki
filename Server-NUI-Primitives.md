@@ -65,7 +65,7 @@ Stock NUI hides part of this on every client. `transparent` hides the fill and `
 
 ## Session State
 
-Policy lines last one session. The client drops them all at the next login, so send them again each time. The player's own settings sit underneath and come back untouched. A player with CX chat commands on (`general.commands`) can type `/policy` to list every key your server holds.
+Policy lines last one session. The client drops them all at the next login, so send them again each time. The player's own settings sit underneath and come back untouched. A player with CX chat commands on (`general.commands`) can type `/policy` to list every key your server holds, and the lines CX refused. See [Using It From Your Server](Using-It-From-Your-Server#when-a-line-is-refused).
 
 ## Testing Without A Server
 

@@ -12,7 +12,7 @@ NUI is the window system Neverwinter Nights uses for its menus, journal and inve
 - **The held image.** `held.image` shows an image under the pointer while the player carries something between windows. `held.pick.*` shows it the moment they press, before a far-off server answers.
 - **Window render keys.** `nui.<id>.opacity`, `background`, `fadein` and `fadeout` set a window's opacity, its stock frame and fill, and how it fades.
 
-The window itself is plain stock NUI, so NWScript, the game's own scripting language, can build it. The settings are policy lines. A policy line is a `key=value` text line your server sends to tell the client how to draw. Sending them takes a server extension. See [Using It From Your Server](Using-It-From-Your-Server).
+The window itself is plain stock NUI, so NWScript, the game's own scripting language, can build it, settings included. Add a `"cx"` member to the window or to an element, and CX reads it when the window opens. A server extension can send the same settings as policy lines instead. A policy line is a `key=value` text line that tells the client how to draw. See [Using It From Your Server](Using-It-From-Your-Server).
 
 ## The Held Image
 
@@ -35,7 +35,7 @@ held.opacity=1
 | `held.size=<px>` | Size per inventory cell the art fills, 8-128 | `32` |
 | `held.opacity=<0-1>` | How solid a confirmed hold is | `0.9` |
 | `held.dx`, `held.dy` | Pixels right and down from the pointer, -256 to 256 | `0` |
-| `held.cursor=<id>` | The cursor shown while holding (`cursors.2da`), or `none` | `25`, the Use hand |
+| `held.cursor=<id>` | The cursor shown while holding (`cursors.2da`), or `none`. The stock Use cursor looks like the default arrow, so name another id, such as `7` (Attack), for a change the player sees | `25`, Use |
 | `held.grace=<ms>` | How long a hold survives with no NUI drawing, 0-60000. `0` never drops it | `500` |
 | `held.pick.<id>=<image>` | Shows the image the moment the element is pressed. `<prefix>*` covers a family of ids | none |
 | `held.confirm=<ms>` | How long a pick waits for your `held.image` answer, 50-10000 | `1000` |

@@ -1,12 +1,48 @@
 # Using It From Your Server
 
-Plain NWScript, the game's own scripting language, can build the windows and read what a client can draw. It can't send the policy lines that turn on cards, model views, the held image and the window render keys. For those you need a server extension: a plugin for the server that can send messages the stock scripts can't. Anvil and NWNX are two of them.
+Plain NWScript, the game's own scripting language, can drive everything on these pages: cards, model views, the held image and the window render keys. Put the settings in the window JSON you already build, in a `"cx"` member. A server extension, a plugin for the server such as Anvil or NWNX, can send the same settings as policy lines instead.
+
+## Settings In The Window JSON
+
+Add a `"cx"` member with `JsonObjectSet` before `NuiCreate`. A stock client ignores it and shows the window unchanged. CX reads it when the window opens and drops it when the window closes.
+
+```c
+// A doll of the player that turns with a bind, and a card on a label.
+json jModel = JsonObject();
+jModel = JsonObjectSet(jModel, "target", JsonString("player"));
+jModel = JsonObjectSet(jModel, "yaw", JsonObjectSet(JsonObject(), "bind", JsonString("doll_yaw")));
+json jDoll = NuiDrawListImage(JsonBool(TRUE), JsonString("@model:doll"), NuiRect(0.0, 0.0, 300.0, 420.0),
+    JsonInt(NUI_ASPECT_STRETCH), JsonInt(NUI_HALIGN_CENTER), JsonInt(NUI_VALIGN_MIDDLE));
+jDoll = JsonObjectSet(jDoll, "cx", JsonObjectSet(JsonObject(), "model", jModel));
+
+json jCard = JsonObjectSet(JsonObject(), "blocks", JsonArrayInsert(JsonArray(),
+    JsonObjectSet(JsonObjectSet(JsonObject(), "type", JsonString("text")), "text", JsonString("A card"))));
+json jLabel = NuiId(NuiLabel(JsonString("Hover me"), JsonInt(NUI_HALIGN_CENTER), JsonInt(NUI_VALIGN_MIDDLE)), "tip");
+jLabel = JsonObjectSet(jLabel, "cx", JsonObjectSet(JsonObject(), "card", jCard));
+
+// Later: NuiSetBind(oPC, nToken, "doll_yaw", JsonInt(90));
+```
+
+| Where | Member | Becomes |
+|---|---|---|
+| An image named `@model:<key>` | `"model": {"target": "player", "yaw": 270}` | `model.<key>.<setting>` |
+| Any element with an `id` | `"card": [ ... ]` | `card.<id>` |
+| Any element with an `id` | `"pick": "<image>"` | `held.pick.<id>` |
+| The window | `"background": 0`, `"fadein"`, `"fadeout"`, `"opacity"` | `nui.<window id>.<member>` |
+| The window | `"cardstyle": { ... }` | `cardstyle` |
+| The window | `"held": {"size": 40, "image": {"bind": "held"}}` | `held.<member>` |
+
+- A setting may be a bind, `{"bind": "name"}`. It follows every `NuiSetBind` on that name. No element has to use it.
+- A stock client sends your event script an `unknown-bind` event each time you set a bind only a `"cx"` member uses. Ignore it.
+- CX reports a member it can't read as a NUI event with the element id `cx` and the type `refused`, if the window has an event script.
+- A group sent later with `NuiSetGroupLayout` keeps the window's settings, but CX doesn't read `"cx"` members inside it.
+- Use letters, digits and underscores in the window id.
 
 ## What NWScript Alone Can Do
 
-- Build the window with the stock NUI functions (`NuiCreate`, `NuiSetBind` and the rest).
+- Build the window with the stock NUI functions (`NuiCreate`, `NuiSetBind` and the rest), and set every CX setting through `"cx"` members.
 - Give an element an `id` with `NuiId`. A card finds its element by this id.
-- Name images `@item:<hex>`, `@look:<hex>` and `@model:<key>` in a `NuiImage` or `NuiDrawListImage`. The hex of an `@item:` image is the item's `ObjectToString`, a function that turns an object into text. The client must already know the item, so create it before you open the window.
+- Name images `@item:<hex>`, `@look:<hex>` and `@model:<key>` in a `NuiImage` or `NuiDrawListImage`. The hex of an `@item:` image is the item's `ObjectToString`, a function that turns an object into text. The client must already know the item. The server sends a backpack item to the client only while the player's inventory panel is open, so draw a backpack item with `@look:` at any other time.
 - Read what a client can draw with `GetPlayerDeviceProperty`. A device property is a value the client reports about itself at login.
 
 ## Checking The Client

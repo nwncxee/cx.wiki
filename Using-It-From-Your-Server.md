@@ -77,6 +77,50 @@ A capability that is absent or `0` isn't drawn, so that client gets the stock wi
 
 `cx_cap_nuirender` is only sent while Alloy, the CX renderer, is drawing NUI.
 
+## One Window For Both Clients
+
+Build one window and change only the parts a stock client would draw wrong. The `"cx"` members can go to every player, because a stock client ignores them. Three things need a choice per player:
+
+- **An `@model:`, `@item:` or `@look:` image.** A stock client can't draw these names, and shows its missing-image icon for a `@model:` one. Give it the plain image you would show without CX, such as the portrait or the item's own icon.
+- **A tooltip.** CX doesn't hide the stock NUI tooltip, so an element with both shows both. Put a card on the element for a CX client and a `NuiTooltip` on it for anyone else.
+- **Policy lines.** Send them only to a client with `cx_enabled` 1.
+
+This doll replaces the portrait for a CX client and keeps the portrait for everyone else:
+
+```c
+// TRUE when this player's client draws the capability at nVersion or above.
+int CxDraws(object oPC, string sCapability, int nVersion = 1)
+{
+    return GetPlayerDeviceProperty(oPC, sCapability) >= nVersion;
+}
+
+json DollOrPortrait(object oPC)
+{
+    string sPortrait = GetPortraitResRef(oPC) + "h";
+    int bDoll = CxDraws(oPC, "cx_cap_modelview", 9);
+
+    json jImage = NuiImage(JsonString(bDoll ? "@model:doll" : sPortrait),
+        JsonInt(NUI_ASPECT_FIT), JsonInt(NUI_HALIGN_CENTER), JsonInt(NUI_VALIGN_MIDDLE));
+    jImage = NuiId(jImage, "doll");
+
+    // The portrait shows until the doll has drawn.
+    json jModel = JsonObjectSet(JsonObject(), "target", JsonString("player"));
+    jModel = JsonObjectSet(jModel, "standin", JsonString(sPortrait));
+    return JsonObjectSet(jImage, "cx", JsonObjectSet(JsonObject(), "model", jModel));
+}
+
+json CardOrTooltip(object oPC, json jElement, json jCard, string sTooltip)
+{
+    if (CxDraws(oPC, "cx_cap_card", 9))
+        return JsonObjectSet(jElement, "cx", JsonObjectSet(JsonObject(), "card", jCard));
+    return NuiTooltip(jElement, JsonString(sTooltip));
+}
+```
+
+- Ask for the version of each capability that the fields you use need. The [contract](https://github.com/nwncxee/cx/blob/main/docs/ui-policy-contract.md) lists what each value added. A player on an older CX then gets the vanilla version, not a broken one.
+- Choose the layout when the window opens. Check the capability again before you send something new to an open window, such as a fresh card, because the player can switch a feature off at any time.
+- Pass `GetPlayerDeviceProperty` the creature the player controls right now. The client is found by that creature, so any other creature answers -1.
+
 ## The Send Helper
 
 The other pages show policy lines as plain text. To send them, use a helper like this one. It is written for Anvil:

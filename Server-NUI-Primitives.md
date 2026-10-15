@@ -25,7 +25,7 @@ held.opacity=1
 ```
 
 
-- The image can be a texture (a picture file the client loads), an `@item:` or `@look:` icon, or a `@model:` view.
+- The image can be a texture (a picture file the client loads, by a resref of up to 16 characters), an `@item:` or `@look:` icon, or a `@model:` view.
 - `held.pick.<id>=<image>` shows the image the moment the player presses the element, before your server answers. `held.confirm` is how long it waits.
 - The image goes away on its own when the window it started in closes, so a lost line can't leave a stray image on screen.
 
@@ -35,7 +35,7 @@ held.opacity=1
 | `held.size=<px>` | Size per inventory cell the art fills, 8-128 | `32` |
 | `held.opacity=<0-1>` | How solid a confirmed hold is | `0.9` |
 | `held.dx`, `held.dy` | Pixels right and down from the pointer, -256 to 256 | `0` |
-| `held.cursor=<id>` | The cursor shown while holding (`cursors.2da`), or `none`. The stock Use cursor looks like the default arrow, so name another id, such as `7` (Attack), for a change the player sees | `25`, Use |
+| `held.cursor=<id>` | The cursor shown while holding (`cursors.2da`), or `none`. The stock Use cursor looks like the default arrow, so name another id, such as `7` (Attack), for a change the player sees. Ids run 0-293 | `25`, Use |
 | `held.grace=<ms>` | How long a hold survives with no NUI drawing, 0-60000. `0` never drops it | `500` |
 | `held.pick.<id>=<image>` | Shows the image the moment the element is pressed. `<prefix>*` covers a family of ids | none |
 | `held.confirm=<ms>` | How long a pick waits for your `held.image` answer, 50-10000 | `1000` |

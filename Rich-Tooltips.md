@@ -58,11 +58,11 @@ cardstyle={"bg":"#14171d","border":"#a58a52","pad":12,"color":"#e8dcc0","dimcolo
 
 The style covers:
 
-- **Colours:** text, background (flat or a gradient), border, dividers, footer band, tab, icon frames and dimmed text.
+- **Colours:** text, background (flat, or a gradient down, across or corner to corner), border, dividers, footer band, tab, icon frames and dimmed text.
 - **Spacing:** padding, the gaps after each kind of block, icon and divider spacing, line height and the footer's split.
-- **Frames:** border thickness and which edges it draws, a second inner border, corner brackets, a glow and a text shadow.
+- **Frames:** border thickness and which edges it draws, a second inner border, corner brackets, a glow (its spread, ring width and how fast it fades) and a text shadow.
 - **Sizes:** the width range, the text size ladder and default icon and image sizes.
-- **Pulse:** how faint a `pulse` line gets and how long one fade takes.
+- **Pulse:** how faint a `pulse` line gets, how long one fade takes, and its wave: `sine`, `triangle` or `square`.
 
 Send `cardstyle=` to restore the defaults.
 
@@ -92,7 +92,7 @@ cardstyle={"bg":"#07070af6","border":"#fcee09","borderw":2,"corners":"#00f0ff","
 | `delay` | Seconds before a card shows, up to 30. `0` is at once | the player's tooltip delay |
 | `fadein`, `fadeout` | Seconds for the fades, up to 10 | the player's |
 
-The look fields (`pad`, the gaps, every colour, `borderw`, `sides`, `border2`, `corners`, `glow`, `shadow`, `leading`, `slant`, the tab and the size ladder) each have their range and default in the contract's [Style](https://github.com/nwncxee/cx/blob/main/docs/ui-policy-contract.md#style) table.
+The look fields (`pad`, the gaps, every colour, `borderw`, `sides`, `border2`, `corners`, `glow`, `glowfalloff`, `glowstep`, `diagmix`, `pulseshape`, `shadow`, `leading`, `slant`, the tab and the size ladder) each have their range and default in the contract's [Style](https://github.com/nwncxee/cx/blob/main/docs/ui-policy-contract.md#style) table.
 
 
 ## Lists And Late Data
@@ -126,6 +126,9 @@ A line over a limit is refused whole and written to the log, and its key ends up
 - 4 cards per key, 256 keys, 96 bytes per key and 12,000 bytes per line.
 - 48 blocks per card, sections nested two deep, 400 characters per text.
 - 16 icons per `icons` block and 4 images per card.
-- Cards keyed by an `@item:` or `@look:` image work on Linux only. Key them by `id` to reach every player.
+- 64 distinct `@look:` images and 24 text sizes across all the cards a client holds. A card that would go past either is refused.
+- An icon or image that is a texture takes a resref of up to 16 characters. A longer one refuses its card.
+
+A refused card shows up in `/policy` with its reason.
 
 Every field, range and default is in the [UI policy contract](https://github.com/nwncxee/cx/blob/main/docs/ui-policy-contract.md#cards).

@@ -68,7 +68,7 @@ A capability that is absent or `0` isn't drawn, so that client gets the stock wi
 |---|---|---|
 | `cx_cap_itemicon` | 1 | `@item:<hex>` images |
 | `cx_cap_lookicon` | 1 | `@look:<hex>` images |
-| `cx_cap_card` | 6 | cards and `cardstyle` |
+| `cx_cap_card` | 9 | cards and `cardstyle`, and the `glowfalloff`, `glowstep`, `diagmix` and `pulseshape` style fields from 9 |
 | `cx_cap_nuirender` | 1 | the `nui.<id>.*` render keys |
 | `cx_cap_modelview` | 9 | `@model:<key>` images, and `vfx=all` from 9 |
 | `cx_cap_heldimage` | 3 | `held.image` |

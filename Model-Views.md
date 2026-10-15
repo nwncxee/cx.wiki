@@ -157,6 +157,8 @@ model.me.wear=@look:001000000005000500050005000500050005000500050005000500050005
 
 Each item is an `@look:` string your server already builds for `@look:` icons, or an item's id. An item id the client does not know yet is looked up every half second. After 10 s it is listed by `/policy` and no longer looked for, until the line is sent again. Send `model.me.wear=` to put the target's own gear back. The real items are never touched, because the doll wears copies.
 
+An armour part number the game has no model for leaves a gap in the doll's body at that part.
+
 ## Visual Effects
 
 A doll shows no effects unless you list them as `visualeffects.2da` rows, which are lines in the game's table of visual effects. The client can't tell a permanent effect from a temporary one, so your server picks which ones to show:
@@ -170,7 +172,7 @@ model.me.bg=0.04,0.035,0.03,1
 
 - `row:part` puts an effect on a body part. `vfxmute=1` silences their sounds.
 - A list does not follow its target. Send the line again when the character's effects change, or use `all` below.
-- With Alloy on, a fire ring on a transparent `bg` shows only the flames. With Alloy off, give a doll with effects an opaque `bg`.
+- A fire ring on a transparent `bg` shows only the flames, with Alloy on or off.
 
 ### Effects Without Resending
 

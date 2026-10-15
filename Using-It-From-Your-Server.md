@@ -37,6 +37,7 @@ jLabel = JsonObjectSet(jLabel, "cx", JsonObjectSet(JsonObject(), "card", jCard))
 - CX reports a member it can't read as a NUI event with the element id `cx` and the type `refused`, if the window has an event script.
 - A group sent later with `NuiSetGroupLayout` keeps the window's settings, but CX doesn't read `"cx"` members inside it.
 - Use letters, digits and underscores in the window id.
+- A player can switch `"cx"` members off with `nui.cxjson`. Their windows then draw as on a stock client, though the client still sends its `cx_cap_<name>` properties. Send the same settings as policy lines to reach that player.
 
 ## What NWScript Alone Can Do
 

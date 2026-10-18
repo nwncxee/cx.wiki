@@ -5,7 +5,7 @@ The Client Extender (CX) draws the game with Alloy, its own OpenGL 4.6 renderer.
 ## What You Can Do
 
 - **Run your own shaders.** The shader pair a `.mtr` names, a sky material's shader and a fork of the post chain all run under Alloy. See [Your Shaders Under CX](#your-shaders-under-cx).
-- **Ship a native version.** `cx_<name>.shd` beside `<name>.shd` runs in its place on CX. See [Native Shaders](#native-shaders).
+- **Ship a native version.** `cx_<name>.shd` beside `<name>.shd` runs in its place on CX. It can be a whole new shader, or a shim that includes your stock shader and replaces one part of it. See [Native Shaders](#native-shaders).
 - **Restyle Alloy itself.** Every stage of Alloy's own pipeline, from the lit shader to the tone curve, can be replaced by a `.shd` of the same name. See [Replacing Alloy's Own Shaders](#replacing-alloys-own-shaders).
 
 ## Before You Start
@@ -202,6 +202,91 @@ Ship all four `.shd` files. How the pieces meet:
 - Every shader finds the image by its name. A `sampler2D waves` reads it as a texture, an `image2D waves` writes it, and its `layout(rg16f)` must match the format the pragma declared.
 - The pass runs before anything is drawn, so the fragment shader reads this frame's water.
 - The simulation advances one step per frame, so its ripples spread faster at a higher frame rate. A real effect would scale its step by the frame time.
+
+### Native Shims: Replacing One Part
+
+The puddle's native version repeats its whole fragment shader. For a big shader, that's a second copy to keep in step: every fix has to be made in both. A **shim** avoids that. It includes the stock shader whole and replaces only the part it improves, so the stock shader stays the one copy of everything else, and the shim is a few lines long.
+
+The stock shader marks the part a shim may replace with a hook. The stock code goes under `#else`, and a prototype, the function's first line with no body, goes under `#ifdef`. A stock client never defines the hook's macro, so it compiles the stock code exactly as before.
+
+Here is the puddle again, written this way. The stock `puddle_fs.shd` now has two slow swells that drift with the clock, and marks the function that makes them as one a native version may replace:
+
+```glsl
+// puddle_fs.shd
+#define SHADER_TYPE 2
+#define LIGHTING 1
+#include "inc_standard"
+
+uniform vec4 vTint;
+
+// The water's surface. A native version may supply its own: see cx_puddle_fs.shd.
+#ifdef PUDDLE_SURFACE_ELSEWHERE
+vec3 PuddleNormal(vec3 n);
+#else
+vec3 PuddleNormal(vec3 n)
+{
+    // Two slow swells that drift with the clock: cheap, and the same on every client.
+    float t = float(worldtimerTimeOfDay) * 0.001;
+    vec2 p = vPosWorld.xy;
+    vec2 slope = 0.03 * vec2(cos(p.x * 3.0 + t * 1.7), cos(p.y * 2.3 - t * 1.3));
+    return normalize(n - vec3(slope, 0.0));
+}
+#endif
+
+void main()
+{
+    FragmentColor = vec4(1.0);
+    SetupStandardShaderInputs();
+    vFragmentNormal = PuddleNormal(vFragmentNormal);
+    FragmentColor.rgb *= vTint.rgb;
+    ApplyStandardShader();
+    gl_FragColor = FragmentColor;
+}
+```
+
+The native version is now only the part it replaces:
+
+```glsl
+// cx_puddle_fs.shd
+#pragma cx_image waves tex2d 128 128 rg16f history
+#pragma cx_pass frame puddle_rain waves
+
+#define PUDDLE_SURFACE_ELSEWHERE
+#include "puddle_fs"
+
+uniform sampler2D waves;
+
+// Raindrops instead of swells: the slope of the water the pass simulates.
+vec3 PuddleNormal(vec3 n)
+{
+    vec2 uv = vPosWorld.xy * 0.5;
+    vec2 t = 1.0 / vec2(textureSize(waves, 0));
+    float dx = texture(waves, uv + vec2(t.x, 0.0)).r - texture(waves, uv - vec2(t.x, 0.0)).r;
+    float dy = texture(waves, uv + vec2(0.0, t.y)).r - texture(waves, uv - vec2(0.0, t.y)).r;
+    return normalize(n - vec3(dx, dy, 0.0) * 2.0);
+}
+```
+
+`puddle_vs.shd` and `puddle_rain.shd` stay as they are above. How a shim works:
+
+- The shim defines the hook's macro and then includes the stock shader, which leaves its own version of the function out.
+- The replacement comes after the include. Everything the stock shader declares is in scope there: its uniforms, its helper functions and the engine's names.
+- Don't give the shim a `main()`. The stock shader's `main()` runs and calls the replacement. A second `main()` fails to compile.
+- The `#pragma cx_` lines go in the shim, since only a native shader's own text is read for them.
+- Under CX the whole program compiles as GLSL 4.60, the stock part included, so the replacement can use anything OpenGL 4.6 offers. The stock client compiles your stock shader as it always has.
+- A shim can also fix a part that behaves differently under Alloy (see [What differs from the stock client](#material-shaders)) without changing what stock players see.
+- `CX_NATIVE` is defined while CX compiles a shim, so for a one-line difference the stock shader can test `#ifdef CX_NATIVE` itself.
+
+A sky shim needs one more line. A native sky hands back linear light, and a stock sky's `main()` ends in display colour, so convert it at the end of the stock `main()`:
+
+```glsl
+#ifdef CX_NATIVE
+    // A native sky hands back linear light: undo the display encoding, as CX does for a stock sky.
+    gl_FragColor.rgb = pow(clamp(gl_FragColor.rgb, 0.0, 1.0), vec3(2.2));
+#endif
+```
+
+That line clamps to white, so light brighter than white, such as an HDR sun, has to be added after it.
 
 ### The Declarations
 

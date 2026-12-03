@@ -1,6 +1,6 @@
 # Using It From Your Server
 
-Plain NWScript, the game's own scripting language, can drive everything on these pages: cards, model views, the held image and the window render keys. Put the settings in the window JSON you already build, in a `"cx"` member. A server extension, a plugin for the server such as Anvil or NWNX, can send the same settings as policy lines instead. If you only have stock NWScript and want to hold session settings like volumetric fog (`vfog.*`) or air (`air.*`) without opening a window, see [Server Settings From NWScript](Server-Settings-From-NWScript).
+Plain NWScript, the game's own scripting language, can drive everything on these pages: cards, model views, the held image and the window render keys. Put the settings in the window JSON you already build, in a `"cx"` member. A server extension, a plugin for the server such as Anvil or NWNX, can send the same settings as policy lines instead (see [Server Settings From C# (Anvil)](Server-Settings-From-C%23-%28Anvil%29)). If you only have stock NWScript and want to hold session settings like volumetric fog (`vfog.*`) or air (`air.*`) without opening a window, see [Server Settings From NWScript](Server-Settings-From-NWScript).
 
 ## Settings In The Window JSON
 
@@ -124,7 +124,7 @@ json CardOrTooltip(object oPC, json jElement, json jCard, string sTooltip)
 
 ## The Send Helper
 
-The other pages show policy lines as plain text. To send them, use a helper like this one. It is written for Anvil:
+The other pages show policy lines as plain text. To send them, use a helper like this one. It is written for Anvil (see [Server Settings From C# (Anvil)](Server-Settings-From-C%23-%28Anvil%29) for a full service with area fog and login-hold examples):
 
 ```csharp
 using System.Text;

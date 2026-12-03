@@ -91,6 +91,7 @@ void OnClientEnter()
 
     json jRules = JsonObject();
     jRules = JsonObjectSet(jRules, "hotkeys.enabled", JsonInt(0));
+    jRules = JsonObjectSet(jRules, "free.enabled", JsonInt(0));
     jRules = JsonObjectSet(jRules, "interact.enabled", JsonInt(0));
     jRules = JsonObjectSet(jRules, "tabtarget.enabled", JsonInt(0));
     jRules = JsonObjectSet(jRules, "silhouette.enabled", JsonInt(0));
@@ -131,7 +132,7 @@ Servers can lock or change almost any **live** setting in **Graphics**, **Interf
 
 - **Graphics:** volumetric fog (`vfog.*`), air & ground mist (`air.*`), fog (`fog.*`), grass (`grass.*`), weather (`weather.*` except restart rows), shadows (`shadow.*`), lighting (`light.*`), post-processing (`post.*`), ambient occlusion (`ao.*`), depth of field (`dof.*`), particles (`particles.*`), water (`water.*`), animations (`anim.*`), selection highlight & invisibility thickness (`alloy.highlight`, `alloy.ghost`, `alloy.lod`, etc.), and out-of-sight silhouettes (`silhouette.enabled`).
 - **Interface:** look, palette & fonts (`ui.look`, `ui.palette`, `ui.typeface`, `ui.weight`, `ui.style`, `<group>.typeface` / `weight` / `style`), inventory (`inventory.*`), dialog (`dialog.*`), chat/snippets (`chat.*`, `snippets.*`), quickbar (`quickbar.*`), nameplates (`nameplate.*`), combat text (`combattext.*`), radial menu (`radial.*`), FPS readout (`fps.*`), NUI (`nui.*`), plus component policy keys (`*.skin.*`, `daynight.server`).
-- **Controls:** server hotkeys (`hotkeys.enabled=0` only — see below), Interact (`interact.*`), Tab-target (`tabtarget.*`), camera modes (`chase.*`, `topdown.*`, `driving.*`), `free.*`, and `actioncam.*`.
+- **Controls:** server hotkeys (`hotkeys.enabled=0` only — see below), free camera (`free.enabled=0` / `free.*`), Interact (`interact.*`), Tab-target (`tabtarget.*`), camera modes (`chase.*`, `topdown.*`, `driving.*`), and `actioncam.*`.
 
 What stays the player's own (cannot be held by a server):
 
@@ -177,4 +178,4 @@ Note: server-held `air.*` changes take effect on the **next area entry**, while 
 
 Alongside knobs, servers can set UI component properties (such as `inventory.gold.visible=0`, `inventory.readonly=1`, custom component skins `*.skin.*`, and `daynight.server`) using the same keys as `PolicySet`.
 
-For the full specification of `cx_policy`, `"cx"` window members, capability properties, and component properties, see the [UI policy contract](https://github.com/nwncxee/cx/blob/main/docs/ui-policy-contract.md) and [Using It From Your Server](Using-It-From-Your-Server).
+For the full specification of `cx_policy`, `"cx"` window members, capability properties, and component properties, see the [UI policy contract](https://github.com/nwncxee/cx/blob/main/docs/ui-policy-contract.md), [Using It From Your Server](Using-It-From-Your-Server), and — if you run an Anvil C# plugin — [Server Settings From C# (Anvil)](Server-Settings-From-C%23-%28Anvil%29).

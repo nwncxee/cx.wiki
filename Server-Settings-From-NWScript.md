@@ -17,7 +17,7 @@ if (GetPlayerDeviceProperty(oPC, "cx_cap_policy") < 1)
     return;
 ```
 
-- A vanilla NWN:EE client (and any older CX client without headless policy support, or a player who switched `nui.cxjson` off) returns `-1` or `0` for `cx_cap_policy`. Skipping `NuiCreate` sends nothing over the wire and leaves their game untouched.
+- A vanilla NWN:EE client (and any older CX client without headless policy support) returns `-1` or `0` for `cx_cap_policy`. Skipping `NuiCreate` sends nothing over the wire and leaves their game untouched. CX players cannot opt out of `cx_policy` (like `PolicySet`, server policy stays authoritative).
 - Never send `"cx_policy"` without this check. Because it contains no NUI `"root"` layout, a vanilla client tries to open it as a window and displays an NUI `"Error"` popup.
 - Pass `GetPlayerDeviceProperty` the creature the player currently controls; any other object answers `-1`.
 

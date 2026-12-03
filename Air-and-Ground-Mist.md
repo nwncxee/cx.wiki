@@ -8,7 +8,7 @@
 
 ## Presets by Place
 
-Each area resolves to a **place** (`crypt`, `forest`, `meadow`, `city`, or `none`) plus `winter` and `water` modifiers:
+Each area resolves to a **place** (`crypt`, `forest`, `meadow`, `city`, `desert`, `frost`, `ash`, `swamp`, `coastal`, or `none`) plus `winter` and `water` modifiers:
 
 | Place | Ground layer | Air particles & atmosphere | Outdoor wind effects |
 | --- | --- | --- | --- |
@@ -16,6 +16,11 @@ Each area resolves to a **place** (`crypt`, `forest`, `meadow`, `city`, or `none
 | `forest` | Night mist near outdoor water at night | Tree-canopy haze; falling and skittering leaves (stopped in winter) | Wind ribbons & spindrift (`Medium`/`High`) |
 | `meadow` | Night mist near outdoor water at night | Daytime golden pollen specks and seed fluff (stopped at night and in winter) | Wind ribbons & spindrift (`Medium`/`High`) |
 | `city` | Night mist near outdoor water at night | — | Wind ribbons & spindrift (`Medium`/`High`) |
+| `desert` | Warm low wind-skimmed sand veil | Drifting sand grains and ochre dust flecks | Low sand spindrift (`wind >= 0.20 m/s`) & warm ribbons |
+| `frost` | Cool low snow spindrift veil | 6-point tumbling frost crystals and icy glints | Low snow spindrift (`wind >= 0.20 m/s`) & cool ribbons |
+| `ash` | Smoky ash haze with warm low cinder glow | Rising incandescent embers and slow falling ash flakes | Ash-tinted spindrift & ribbons (`Medium`/`High`) |
+| `swamp` | Persistent damp bog mist all day and night (thickens near water) | Floating olive spores by day + blinking fireflies outdoors at night | Damp sage spindrift & ribbons (`Medium`/`High`) |
+| `coastal` | Light sea-mist haze near the deck/ground | Glistening sea-spray droplets | Salt-spray spindrift (`wind >= 0.20 m/s`) & cool ribbons |
 | `none` | None | None | — |
 
 At **Medium** or **High** `Air detail`, outdoor wind above `0.20 m/s` spawns curling wind ribbons that follow walkmesh slopes and steer around walls, while stronger wind (`>= 0.40 m/s`) or wind changes spawn spindrift streaks and gust fronts that tear streaks through floor dust.
@@ -27,7 +32,7 @@ At **Medium** or **High** `Air detail`, outdoor wind above `0.20 m/s` spawns cur
 | `air.enabled` | Air | Toggle | `off` | User | Master switch for Air and ground mist (takes effect immediately). |
 | `air.quality` | Air detail | Dropdown | `Medium` (`Low` / `Medium` / `High`) | Advanced | Scales particle density (`Low` 0.35×, `Medium` 0.75×, `High` 1.0×). At `Low`, air drifts slowly and gusts, blasts, and walkers no longer stir it. Ladders on `quality.effects`. |
 | `air.dust` | Dust | Slider | `1` (`0–2`, step `0.05`) | Advanced | Scales how much floor dust lies where an area lays it (`0` lays none). |
-| `air.place` | Place | Dropdown | `auto` (`auto`, `none`, `crypt`, `city`, `forest`, `meadow`) | ChatOnly | Overrides the area's detected place (`auto` reads the area). Ignored unless set by an area hold or server `PolicySet`. |
+| `air.place` | Place | Dropdown | `auto` (`auto`, `none`, `crypt`, `city`, `forest`, `meadow`, `desert`, `frost`, `ash`, `swamp`, `coastal`) | ChatOnly | Overrides the area's detected place (`auto` reads the area). Ignored unless set by an area hold or server `PolicySet`. |
 
 - Older `cx.cfg` files with `vfog.mist` automatically migrate their value into `air.enabled` on load (unless `air.enabled` is already present) and drop `vfog.mist` on the next save.
 
@@ -38,23 +43,31 @@ When an area loads, CX resolves `AirLook` in this order:
 1. **Area variable or server policy:** An enforced `cx.air.place` or `PolicySet` `air.place=...` value (other than `auto`).
 2. **Tileset table:** Built-in overrides merged with an optional content `cx_airplace.2da`.
 3. **Automatic detection from area flags & tiles:**
+   - **Any `Lava` tile corner (indoors or outdoors):** -> `ash`
    - **Interior / underground:** -> `crypt`
-   - **Outdoor with >= 50% `Trees` or `Forest` tile corners:** -> `forest`
+   - **Outdoor with >= 50% `Trees` or `Forest` corners:** -> `forest`
+   - **Outdoor with >= 50% `Desert` corners:** -> `desert`
+   - **Outdoor with >= 50% `Swamp`, `Marsh`, `Bog`, or `Mire` corners:** -> `swamp`
    - **Other outdoor areas:** -> `meadow`
 
 Alongside the place, CX detects:
 - **Winter:** `winter` table entry or any tile corner tagged `Snow` (suppresses daytime pollen and leaves).
-- **Water:** Any outdoor `Water` corner or `Stream`, `River`, `Dock`, or `Sandbank` tile edge (enables night mist over `city`, `forest`, and `meadow` areas).
+- **Water:** Any outdoor `Water` corner or `Stream`, `River`, `Dock`, or `Sandbank` tile edge (enables night mist over `city`, `forest`, `meadow`, and `coastal` areas; `swamp` holds mist all day).
 
 ### Built-in Tileset Defaults & Custom `cx_airplace.2da`
 
 CX ships overrides for stock tilesets whose geometry or flags would otherwise misclassify:
 
 - **`city`:** `tcn01` (City Exterior), `tcm02` (Medieval City 2)
-- **`none`:** `tin01` / `tni01` (City Interiors), `tic01` / `tni02` (Castle Interiors), `twc03` (Fort Interior), `tsw01` (Steamworks), `dag01` (Lizardfolk Interior), `tss13` (Sea Ships), `ttd01` (Desert), `tti01` (Frozen Wastes)
+- **`desert`:** `ttd01` (Desert)
+- **`frost`:** `tti01` (Frozen Wastes)
+- **`ash`:** `tii01` (Hell / Inferno)
+- **`swamp`:** `tds01` (Sewers)
+- **`coastal`:** `tss13` (Sea Ships)
+- **`none`:** `tin01` / `tni01` (City Interiors), `tic01` / `tni02` (Castle Interiors), `twc03` (Fort Interior), `tsw01` (Steamworks), `dag01` (Lizardfolk Interior)
 - **`winter`:** `trs02` (Early Winter 2 — marks winter while letting tiles pick `forest`, `meadow`, or `city`)
 
-Custom content (hak or NWSync) can supply **`cx_airplace.2da`** with `Tileset` and `Place` columns to override or add tilesets (`none`, `crypt`, `city`, `forest`, `meadow`, or `winter`):
+Custom content (hak or NWSync) can supply **`cx_airplace.2da`** with `Tileset` and `Place` columns to override or add tilesets (`none`, `crypt`, `city`, `forest`, `meadow`, `desert`, `frost`, `ash`, `swamp`, `coastal`, or `winter`):
 
 ```text
 2DA V2.0

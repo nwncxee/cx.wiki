@@ -78,6 +78,28 @@ CxApplyPolicy(oPC, jRelease);
 
 Use `"*"` in place of `"vfog.*"` to release every hold your server has set for that player.
 
+### Disable balance-sensitive features on login (`OnClientEnter`)
+
+Servers can disable Controls, Interface, or Graphics features that affect gameplay balance or server style rules — for example turning off hotkeys, interact keys, tab-targeting, out-of-sight silhouettes, or see-through invisibility thickness:
+
+```c
+void OnClientEnter()
+{
+    object oPC = GetEnteringObject();
+    if (!GetIsPC(oPC))
+        return;
+
+    json jRules = JsonObject();
+    jRules = JsonObjectSet(jRules, "hotkeys.enabled", JsonInt(0));
+    jRules = JsonObjectSet(jRules, "interact.enabled", JsonInt(0));
+    jRules = JsonObjectSet(jRules, "tabtarget.enabled", JsonInt(0));
+    jRules = JsonObjectSet(jRules, "silhouette.enabled", JsonInt(0));
+    jRules = JsonObjectSet(jRules, "alloy.ghost", JsonFloat(1.0));
+
+    CxApplyPolicy(oPC, jRules);
+}
+```
+
 ### Live updates with a bound carrier (optional)
 
 If you update values often (for example, shifting fog with time of day or weather) and want to avoid calling `NuiCreate`/`NuiDestroy` every tick, keep a single hidden carrier window open with a `"bind"` payload and update it with `NuiSetBind`:
@@ -105,7 +127,19 @@ You can also pass a `PolicySet`-style newline-separated string instead of a JSON
 
 ## Holdable Settings Reference
 
-Players keep control over hardware/graphics presets, audio, and hotkey consent; only settings explicitly opened to server policy can be held. In-game, `/knobs` lists every key with its type and allowed range, and `/policy` lists all active server holds and any refused keys.
+Servers can lock or change almost any **live** setting in **Graphics**, **Interface**, or **Controls**:
+
+- **Graphics:** volumetric fog (`vfog.*`), air & ground mist (`air.*`), fog (`fog.*`), grass (`grass.*`), weather (`weather.*` except restart rows), shadows (`shadow.*`), lighting (`light.*`), post-processing (`post.*`), ambient occlusion (`ao.*`), depth of field (`dof.*`), particles (`particles.*`), water (`water.*`), animations (`anim.*`), selection highlight & invisibility thickness (`alloy.highlight`, `alloy.ghost`, `alloy.lod`, etc.), and out-of-sight silhouettes (`silhouette.enabled`).
+- **Interface:** look, palette & fonts (`ui.look`, `ui.palette`, `ui.typeface`, `ui.weight`, `ui.style`, `<group>.typeface` / `weight` / `style`), inventory (`inventory.*`), dialog (`dialog.*`), chat/snippets (`chat.*`, `snippets.*`), quickbar (`quickbar.*`), nameplates (`nameplate.*`), combat text (`combattext.*`), radial menu (`radial.*`), FPS readout (`fps.*`), NUI (`nui.*`), plus component policy keys (`*.skin.*`, `daynight.server`).
+- **Controls:** server hotkeys (`hotkeys.enabled=0` only — see below), Interact (`interact.*`), Tab-target (`tabtarget.*`), camera modes (`chase.*`, `topdown.*`, `driving.*`), `free.*`, and `actioncam.*`.
+
+What stays the player's own (cannot be held by a server):
+
+- **General** and **Audio** (`general.*`, `sound.*`),
+- **Restart-only (`[restart]`)** knobs, hardware preset ladders (`quality.*`), hidden window coordinates/state (`*.x`, `*.y`, `*.placed`), and internal/local-file diagnostics (`nui.cardfile`, `ui.customname`, `hotkeys.keydiag`, etc.), and
+- **Enabling hotkeys (`hotkeys.enabled=1`):** a server can hold `hotkeys.enabled` **off (`0`)** or release it, never force player hotkey consent on.
+
+In-game, `/knobs` lists every key with its type, `[restart]` status, and allowed range, and `/policy` lists all active server holds and any refused keys.
 
 ### Volumetric fog (`vfog.*`)
 
@@ -139,11 +173,8 @@ Players keep control over hardware/graphics presets, audio, and hotkey consent; 
 
 Note: server-held `air.*` changes take effect on the **next area entry**, while the player's own `air.enabled` toggle applies immediately. See [Air and Ground Mist](Air-and-Ground-Mist).
 
-### Other server-policy keys
+### Component properties
 
-Servers can also hold UI appearance and component policy keys through `cx_policy` using the same key names as `PolicySet`:
-
-- **Theme & fonts:** `ui.look` (`native` / `flat`), `ui.palette`, `ui.typeface`, `ui.weight`, `ui.style`, plus component font keys (`*.typeface`, `*.weight`, `*.style`).
-- **Inventory & component properties:** `inventory.*`, custom component skins (`*.skin.*`), and server component flags such as `daynight.server`.
+Alongside knobs, servers can set UI component properties (such as `inventory.gold.visible=0`, `inventory.readonly=1`, custom component skins `*.skin.*`, and `daynight.server`) using the same keys as `PolicySet`.
 
 For the full specification of `cx_policy`, `"cx"` window members, capability properties, and component properties, see the [UI policy contract](https://github.com/nwncxee/cx/blob/main/docs/ui-policy-contract.md) and [Using It From Your Server](Using-It-From-Your-Server).

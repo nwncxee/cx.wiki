@@ -1,0 +1,149 @@
+# Server Settings From NWScript
+
+Plain NWScript can hold and release Client Extender (CX) settings — such as volumetric fog and air — without a server extension (Anvil or NWNX) and without showing any NUI window. Send a JSON object carrying `"cx_policy"` to `NuiCreate`; CX recognizes it as a policy update rather than a UI layout and keeps it invisible.
+
+Like `PolicySet` lines, holds applied this way:
+
+- last only for the player's current session (and end on explicit release or logout),
+- never overwrite `cx.cfg`, leaving the player's own choices underneath, and
+- grey out held knobs in the player's CX settings panel and show under `/policy`.
+
+## Keeping Vanilla Clients Untouched
+
+Always check the `cx_cap_policy` device property **right before calling `NuiCreate`**:
+
+```c
+if (GetPlayerDeviceProperty(oPC, "cx_cap_policy") < 1)
+    return;
+```
+
+- A vanilla NWN:EE client (and any older CX client without headless policy support, or a player who switched `nui.cxjson` off) returns `-1` or `0` for `cx_cap_policy`. Skipping `NuiCreate` sends nothing over the wire and leaves their game untouched.
+- Never send `"cx_policy"` without this check. Because it contains no NUI `"root"` layout, a vanilla client tries to open it as a window and displays an NUI `"Error"` popup.
+- Pass `GetPlayerDeviceProperty` the creature the player currently controls; any other object answers `-1`.
+
+## A Simple Helper
+
+This function uses only built-in `nwscript.nss` commands (no `#include` needed). You can put it in an include file or directly in your area scripts:
+
+```c
+// Apply one or more CX policy settings to oPC, if their client supports cx_policy.
+// Vanilla clients (and CX clients without the capability) receive nothing.
+void CxApplyPolicy(object oPC, json jSettings)
+{
+    if (GetPlayerDeviceProperty(oPC, "cx_cap_policy") < 1)
+        return;
+
+    json jMsg = JsonObjectSet(JsonObject(), "cx_policy", jSettings);
+    int nTok = NuiCreate(oPC, jMsg, "cx_policy");
+    NuiDestroy(oPC, nTok);
+}
+```
+
+Calling `NuiDestroy` right away keeps the server's window list clean. Unlike visual `"cx"` window settings (which release when the window closes), `"cx_policy"` holds stay active for the rest of the session until you release them.
+
+## Examples
+
+### Set volumetric fog when entering an area
+
+Add this to your area's `OnEnter` script. Resetting `vfog.*` with `JsonNull()` (or `JsonString("")`) in the same object ensures no leftover fog dials carry over from a previous area — CX applies `*` and `<prefix>.*` wildcard releases before individual keys, regardless of order in the object:
+
+```c
+void main()
+{
+    object oPC = GetEnteringObject();
+    if (!GetIsPC(oPC))
+        return;
+
+    json jFog = JsonObject();
+    jFog = JsonObjectSet(jFog, "vfog.*", JsonNull());
+    jFog = JsonObjectSet(jFog, "vfog.enabled", JsonInt(1));
+    jFog = JsonObjectSet(jFog, "vfog.haze", JsonFloat(0.30));
+    jFog = JsonObjectSet(jFog, "vfog.sun", JsonFloat(0.70));
+    jFog = JsonObjectSet(jFog, "vfog.lights", JsonFloat(0.45));
+    jFog = JsonObjectSet(jFog, "vfog.top", JsonFloat(40.0));
+    jFog = JsonObjectSet(jFog, "vfog.wind", JsonFloat(2.0));
+
+    CxApplyPolicy(oPC, jFog);
+}
+```
+
+### Release fog back to the player's own settings
+
+When the player enters an unstyled area (or on area exit), release the group with `JsonNull()` or an empty string `""`:
+
+```c
+json jRelease = JsonObjectSet(JsonObject(), "vfog.*", JsonNull());
+CxApplyPolicy(oPC, jRelease);
+```
+
+Use `"*"` in place of `"vfog.*"` to release every hold your server has set for that player.
+
+### Live updates with a bound carrier (optional)
+
+If you update values often (for example, shifting fog with time of day or weather) and want to avoid calling `NuiCreate`/`NuiDestroy` every tick, keep a single hidden carrier window open with a `"bind"` payload and update it with `NuiSetBind`:
+
+```c
+void CxPushLivePolicy(object oPC, json jChanges)
+{
+    if (GetPlayerDeviceProperty(oPC, "cx_cap_policy") < 1)
+        return;
+
+    int nTok = NuiFindWindow(oPC, "cx_policy");
+    if (nTok == 0)
+    {
+        json jCarrier = JsonObjectSet(JsonObject(), "cx_policy",
+            JsonObjectSet(JsonObject(), "bind", JsonString("policy")));
+        nTok = NuiCreate(oPC, jCarrier, "cx_policy");
+    }
+    NuiSetBind(oPC, nTok, "policy", jChanges);
+}
+```
+
+A bound carrier also delivers `"refused"` NUI events (if your module sets an `OnNuiEvent` script or passes an event script to `NuiCreate`) whenever a key is not holdable or a value is out of range: `NuiGetEventType() == "refused"`, `NuiGetEventElement() == "cx"`, and `NuiGetEventPayload()` is `[kind, key, value, reason]`.
+
+You can also pass a `PolicySet`-style newline-separated string instead of a JSON object — either inside `"cx_policy"` (`"vfog.*=\nvfog.enabled=1\nvfog.haze=0.3\n"`) or to `NuiSetBind`.
+
+## Holdable Settings Reference
+
+Players keep control over hardware/graphics presets, audio, and hotkey consent; only settings explicitly opened to server policy can be held. In-game, `/knobs` lists every key with its type and allowed range, and `/policy` lists all active server holds and any refused keys.
+
+### Volumetric fog (`vfog.*`)
+
+| Key | Type & range | Default | What it sets |
+| --- | --- | --- | --- |
+| `vfog.enabled` | bool (`0` / `1`) | `0` | Enables volumetric fog (replaces classic fog ramp) |
+| `vfog.haze` | float `0` – `0.9` | `0` | Near-air haze catching sun shafts and lamp glow |
+| `vfog.sun` | float `0` – `1` | `0.5` | Contrast of sunlight shafts through the fog |
+| `vfog.lights` | float `0` – `4` | `0.15` | Brightness of point lights / torches in fog |
+| `vfog.reach` | float `0` – `1` | `0.1` | Reach-based light intensity falloff weighting |
+| `vfog.sky` | float `0` – `1` | `0.5` | Mix from area fog colour (`0`) toward sky colour (`1`) |
+| `vfog.aniso` | float `0` – `0.9` | `0.4` | Forward scattering toward light sources |
+| `vfog.height` | float `0` – `0.2` | `0.08` | Vertical density falloff (`/m`) |
+| `vfog.floor` | float `-20` – `50` | `0` | Height relative to player feet where haze begins thinning (`m`) |
+| `vfog.noise` | float `0` – `1` | `0.6` | Patchiness of fog density |
+| `vfog.noisesize` | float `2` – `64` | `16` | Patch scale (`m`) |
+| `vfog.wind` | float `0` – `8` | `1.5` | Drift speed along area wind (`m/s`) |
+| `vfog.top` | float `2` – `100` | `15` | Top height above camera where fog thins into sky (`m`) |
+| `vfog.temporal` | float `0` – `0.98` | `0.9` | Temporal smoothing blend factor |
+| `vfog.lightshadows` | bool (`0` / `1`) | `1` | Lamp shadow casting through volumetric fog |
+| `vfog.quality` | `low` / `medium` / `high` / `ultra` | `medium` | Froxel grid resolution (usually left to the player) |
+
+### Air & Ground Mist (`air.*`)
+
+| Key | Type & range | Default | What it sets |
+| --- | --- | --- | --- |
+| `air.enabled` | bool (`0` / `1`) | `0` | Enables Air particles and ground mist |
+| `air.place` | `auto`, `none`, `crypt`, `city`, `forest`, `meadow`, `desert`, `frost`, `ash`, `swamp`, `coastal` | `auto` | Atmospheric preset for the area |
+| `air.dust` | float `0` – `2` | `1` | Floor dust density multiplier |
+| `air.quality` | `low` / `medium` / `high` | `medium` | Particle/wind detail level (usually left to the player) |
+
+Note: server-held `air.*` changes take effect on the **next area entry**, while the player's own `air.enabled` toggle applies immediately. See [Air and Ground Mist](Air-and-Ground-Mist).
+
+### Other server-policy keys
+
+Servers can also hold UI appearance and component policy keys through `cx_policy` using the same key names as `PolicySet`:
+
+- **Theme & fonts:** `ui.look` (`native` / `flat`), `ui.palette`, `ui.typeface`, `ui.weight`, `ui.style`, plus component font keys (`*.typeface`, `*.weight`, `*.style`).
+- **Inventory & component properties:** `inventory.*`, custom component skins (`*.skin.*`), and server component flags such as `daynight.server`.
+
+For the full specification of `cx_policy`, `"cx"` window members, capability properties, and component properties, see the [UI policy contract](https://github.com/nwncxee/cx/blob/main/docs/ui-policy-contract.md) and [Using It From Your Server](Using-It-From-Your-Server).

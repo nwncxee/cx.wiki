@@ -1,6 +1,6 @@
 # Using It From Your Server
 
-Plain NWScript, the game's own scripting language, can drive everything on these pages: cards, model views, the held image and the window render keys. Put the settings in the window JSON you already build, in a `"cx"` member. A server extension, a plugin for the server such as Anvil or NWNX, can send the same settings as policy lines instead.
+Plain NWScript, the game's own scripting language, can drive everything on these pages: cards, model views, the held image and the window render keys. Put the settings in the window JSON you already build, in a `"cx"` member. A server extension, a plugin for the server such as Anvil or NWNX, can send the same settings as policy lines instead. If you only have stock NWScript and want to hold session settings like volumetric fog (`vfog.*`) or air (`air.*`) without opening a window, see [Server Settings From NWScript](Server-Settings-From-NWScript).
 
 ## Settings In The Window JSON
 
@@ -74,6 +74,7 @@ A capability that is absent or `0` isn't drawn, so that client gets the stock wi
 | `cx_cap_modelview` | 9 | `@model:<key>` images, and `vfx=all` from 9 |
 | `cx_cap_heldimage` | 3 | `held.image` |
 | `cx_cap_heldpick` | 2 | `held.pick.*` and `held.confirm` |
+| `cx_cap_policy` | 1 | headless `{"cx_policy": ...}` session settings via `NuiCreate` without opening a window |
 
 `cx_cap_nuirender` is only sent while Alloy, the CX renderer, is drawing NUI.
 

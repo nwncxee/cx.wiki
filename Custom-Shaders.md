@@ -13,7 +13,8 @@ The Client Extender (CX) draws the game with Alloy, its own OpenGL 4.6 renderer.
 - In `/settings`, under General, turn on **Enable chat commands**. The `/alloy` commands on this page need it.
 - Under General, turn on **Write cx.log for bug reports** (an Advanced setting). CX then writes `cx.log`, in your home folder on Linux and beside `cx.cfg` on Windows. Every log line this page mentions is in that file.
 - Ship shaders the way you ship them for the stock client, in a hak or through NWSync. The `override` folder works for single-player tests. On a server, the server's hak wins over your `override` folder.
-- Restart the client after you change a shader.
+- **Iterating without restarting:** Under Alloy, you can place shaders in a `development/` folder or linked git repository, turn on **Watch Dev Folders for Live Reload** (or press **Reload Dev Now** / type `/mods reload`), and see `.shd`, `.mtr`, texture, and model changes live inside a running module. See [Mod & Asset Manager](Mod-and-Asset-Manager#developer-live-hot-reload).
+- Otherwise, restart the client after you change a shader.
 
 ## Your Shaders Under CX
 
